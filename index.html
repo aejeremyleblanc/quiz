@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Le quiz – Auto-école Jérémy Leblanc</title>
+<meta name="theme-color" content="#0f0d09">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Le quiz">
+<meta property="og:title" content="Le quiz – Auto-école Jérémy Leblanc">
+<meta property="og:description" content="10 questions de code, un chrono, un classement. Qui sera le roi du code ? 👑">
+<style>
+:root{--or:#C9A227;--or2:#F2D06B;--orf:#7A5A10;--noir:#0f0d09;--carte:#1b1811;--ligne:#2e2a1f;--txt:#f6f2e6;--gris:#a39d8c;
+  --r1:#E2483D;--r2:#2F6FD6;--r3:#D9A400;--r4:#2E9E5B}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0f0d09}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--txt);
+  background:radial-gradient(120% 70% at 50% -10%,#3a2f12 0%,#15120b 45%,var(--noir) 100%) fixed;font-size:16px;overflow-x:hidden}
+.app{max-width:560px;margin:0 auto;min-height:100%;padding:max(14px,env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.ecran{display:none;flex:1;flex-direction:column;animation:entre .35s ease}
+.ecran.on{display:flex}
+@keyframes entre{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.haut{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.haut img{width:44px;height:44px;border-radius:50%;background:#fff;border:2px solid var(--or)}
+.haut .ecole{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--or);font-weight:700}
+.haut .sous{font-size:13px;color:var(--gris)}
+h1{font-size:30px;line-height:1.1;margin:6px 0 4px;font-weight:900;letter-spacing:-.01em}
+h1 .or{background:linear-gradient(90deg,var(--or),var(--or2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.carte{background:var(--carte);border:1px solid var(--ligne);border-radius:18px;padding:16px;margin:10px 0}
+.pastilles{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.pastille{background:#251f12;border:1px solid #4a3c17;color:var(--or2);border-radius:99px;padding:6px 11px;font-size:13px;font-weight:600}
+.compte{font-size:13px;color:var(--gris);margin-top:8px}.compte b{color:var(--txt)}
+label{display:block;font-size:13px;color:var(--gris);margin:10px 0 5px}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid #3d3725;background:#0f0d09;color:var(--txt);font-size:17px;font-family:inherit}
+input:focus{outline:2px solid var(--or);border-color:var(--or)}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:800;font-family:inherit;cursor:pointer;margin-top:12px;transition:transform .08s}
+.btn:active{transform:scale(.97)}
+.btn.or{background:linear-gradient(180deg,var(--or2),var(--or));color:#1a1405;box-shadow:0 6px 20px rgba(201,162,39,.35)}
+.btn.sombre{background:#231f15;color:var(--txt);border:1px solid #3d3725;font-size:16px;font-weight:700}
+.btn[disabled]{opacity:.55}
+.regles{font-size:13px;color:var(--gris);line-height:1.5;margin:4px 2px 0;padding:0;list-style:none}
+.regles li{margin:5px 0}
+.erreur{color:#ff8a80;font-size:14px;margin-top:10px;min-height:1em}
+/* Interlude */
+.interlude{align-items:center;justify-content:center;text-align:center}
+.interlude .num{font-size:15px;color:var(--or);letter-spacing:.12em;text-transform:uppercase;font-weight:800}
+.anneau{width:150px;height:150px;margin:22px auto;position:relative}
+.anneau svg{transform:rotate(-90deg)}
+.anneau .chiffre{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:900;animation:pop .5s ease}
+@keyframes pop{from{transform:scale(1.6);opacity:0}to{transform:none;opacity:1}}
+/* Question */
+.barre-q{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--gris);font-weight:700}
+.barre-q .score{color:var(--or2)}
+.chrono{height:10px;background:#2a2518;border-radius:99px;overflow:hidden;margin:10px 0 4px}
+.chrono i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--or),var(--or2));border-radius:99px;transform-origin:left}
+.chrono.urgent i{background:linear-gradient(90deg,#d23b2f,#ff7a59)}
+.sec{text-align:right;font-size:13px;color:var(--gris);font-variant-numeric:tabular-nums}
+.enonce{font-size:21px;font-weight:800;line-height:1.3;margin:12px 0 16px;min-height:3.2em}
+.reponses{display:grid;gap:10px}
+.rep{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:14px;padding:16px 14px;color:#fff;font-size:17px;font-weight:700;font-family:inherit;cursor:pointer;min-height:62px;transition:transform .08s,opacity .25s,filter .25s;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.rep:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.rep .forme{flex:none;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:20px;background:rgba(0,0,0,.18);border-radius:8px}
+.rep.c0{background:var(--r1)}.rep.c1{background:var(--r2)}.rep.c2{background:var(--r3);color:#1d1600}.rep.c3{background:var(--r4)}
+.rep.eteint{opacity:.28;filter:grayscale(.6)}
+.rep.choisi{outline:3px solid #fff;outline-offset:2px}
+.rep.bonne{opacity:1;filter:none;outline:3px solid #7CFFB2;outline-offset:2px}
+.rep .marque{margin-left:auto;font-size:22px}
+/* Correction */
+.verdict{border-radius:18px;padding:16px;margin:14px 0 6px;text-align:center;animation:pop .4s ease}
+.verdict.ok{background:linear-gradient(180deg,#1f6b41,#16502f)}
+.verdict.ko{background:linear-gradient(180deg,#7d2a22,#5a1d18)}
+.verdict .gros{font-size:28px;font-weight:900}
+.verdict .pts{font-size:17px;margin-top:4px;font-weight:700}
+.expl{font-size:15px;line-height:1.45;color:#e6dfcc}
+/* Résultat */
+.res-score{text-align:center;margin:8px 0}
+.res-score .pts{font-size:54px;font-weight:900;background:linear-gradient(90deg,var(--or),var(--or2));-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
+.res-score .det{color:var(--gris);margin-top:6px}
+.rang{text-align:center;font-size:20px;font-weight:800;margin:4px 0 2px}
+.rang b{color:var(--or2)}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:18px 0 8px;min-height:170px}
+.marche{flex:1;max-width:120px;text-align:center}
+.marche .qui{font-size:14px;font-weight:800;margin-bottom:6px;word-break:break-word}
+.marche .qui small{display:block;color:var(--gris);font-weight:600;font-size:12px}
+.marche .bloc{border-radius:12px 12px 4px 4px;display:flex;align-items:flex-start;justify-content:center;padding-top:8px;font-size:30px}
+.m1 .bloc{height:110px;background:linear-gradient(180deg,#f2d06b,#b8901e)}
+.m2 .bloc{height:80px;background:linear-gradient(180deg,#e4e4e4,#9c9c9c)}
+.m3 .bloc{height:60px;background:linear-gradient(180deg,#e7a46a,#9b5b2a)}
+.liste{list-style:none;padding:0;margin:0}
+.liste li{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--ligne);font-size:15px}
+.liste li:last-child{border-bottom:0}
+.liste .r{width:30px;text-align:center;font-weight:800;color:var(--or)}
+.liste .n{flex:1;font-weight:600}
+.liste .p{font-variant-numeric:tabular-nums;font-weight:800}
+.liste .b{color:var(--gris);font-size:12px;width:44px;text-align:right}
+.liste li.moi{background:#2c2512;border-radius:10px}
+.vide{color:var(--gris);text-align:center;padding:14px;font-size:14px}
+.titre-sec{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--or);font-weight:800;margin:4px 0 8px}
+.chargement{display:flex;flex:1;align-items:center;justify-content:center}
+.roue{width:42px;height:42px;border-radius:50%;border:4px solid #3d3725;border-top-color:var(--or);animation:tourne 1s linear infinite}
+@keyframes tourne{to{transform:rotate(360deg)}}
+canvas#confettis{position:fixed;inset:0;pointer-events:none;z-index:9}
+.pied{text-align:center;font-size:12px;color:#6f6a5c;margin-top:auto;padding-top:18px}
+.ligne-btn{display:flex;gap:10px}.ligne-btn .btn{flex:1}
+.wa{background:#25D366;color:#06301a}
+</style>
+</head>
+<body>
+<canvas id="confettis"></canvas>
+<div class="app">
+
+  <!-- Chargement -->
+  <section class="ecran on" id="e-charge"><div class="chargement"><div class="roue"></div></div></section>
+
+  <!-- Accueil -->
+  <section class="ecran" id="e-accueil">
+    <div class="haut"><img src="logo.jpg" alt=""><div><div class="ecole">Auto-école Jérémy Leblanc</div><div class="sous">Ernée · La Baconnière · Gorron</div></div></div>
+    <h1 id="a-titre">Le quiz <span class="or">du dimanche</span></h1>
+    <div class="pastilles" id="a-pastilles"></div>
+    <div class="compte" id="a-compte"></div>
+
+    <div id="a-jouer">
+      <div class="carte">
+        <label for="prenom">Ton prénom</label><input id="prenom" autocomplete="given-name" maxlength="30" placeholder="Ex. : Océane">
+        <label for="nom">Ton nom</label><input id="nom" autocomplete="family-name" maxlength="30" placeholder="Ex. : Blot">
+        <button class="btn or" id="b-go">C’est parti ! 🚗</button>
+        <button class="btn sombre" id="b-reprendre" style="display:none">↩︎ Reprendre ma partie</button>
+        <div class="erreur" id="a-err"></div>
+      </div>
+      <ul class="regles">
+        <li>⚡ Plus tu réponds vite, plus tu gagnes de points.</li>
+        <li>☝️ Une seule participation : concentre-toi !</li>
+        <li>🔒 Le classement affiche seulement ton prénom et l’initiale de ton nom.</li>
+      </ul>
+    </div>
+    <div id="a-ferme" class="carte" style="display:none"></div>
+    <button class="btn sombre" id="b-classement">🏆 Voir le classement</button>
+    <div class="pied">Auto-école Jérémy Leblanc</div>
+  </section>
+
+  <!-- Interlude 3-2-1 -->
+  <section class="ecran interlude" id="e-interlude">
+    <div class="num" id="i-num">Question 1 / 10</div>
+    <div class="anneau">
+      <svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="66" stroke="#2e2a1f" stroke-width="10" fill="none"/>
+        <circle id="i-arc" cx="75" cy="75" r="66" stroke="#C9A227" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="415" stroke-dashoffset="0"/></svg>
+      <div class="chiffre" id="i-chiffre">3</div>
+    </div>
+    <div class="compte">Prépare-toi…</div>
+  </section>
+
+  <!-- Question -->
+  <section class="ecran" id="e-question">
+    <div class="barre-q"><span id="q-num">Question 1 / 10</span><span class="score" id="q-score">0 pt</span></div>
+    <div class="chrono" id="q-chrono"><i id="q-barre"></i></div>
+    <div class="sec" id="q-sec">20 s</div>
+    <div class="enonce" id="q-enonce"></div>
+    <div class="reponses" id="q-reps"></div>
+    <div id="q-correction" style="display:none">
+      <div class="verdict" id="q-verdict"></div>
+      <div class="carte expl" id="q-expl"></div>
+      <button class="btn or" id="b-suite">Question suivante ➜</button>
+    </div>
+    <div class="erreur" id="q-err"></div>
+  </section>
+
+  <!-- Résultat -->
+  <section class="ecran" id="e-resultat">
+    <div class="haut"><img src="logo.jpg" alt=""><div><div class="ecole">Auto-école Jérémy Leblanc</div><div class="sous" id="r-titre">Le quiz</div></div></div>
+    <div class="titre-sec" id="r-salut" style="text-align:center;margin-top:6px">Bravo !</div>
+    <div class="res-score"><div class="pts" id="r-pts">0</div><div class="det" id="r-det"></div></div>
+    <div class="rang" id="r-rang"></div>
+    <div class="podium" id="r-podium"></div>
+    <div class="carte"><div class="titre-sec">Top 10</div><ul class="liste" id="r-liste"></ul></div>
+    <div class="ligne-btn">
+      <button class="btn wa" id="b-partage">Partager sur WhatsApp</button>
+    </div>
+    <button class="btn sombre" id="b-retour">Retour à l’accueil</button>
+    <div class="pied">Auto-école Jérémy Leblanc</div>
+  </section>
+
+  <!-- Classement -->
+  <section class="ecran" id="e-classement">
+    <div class="haut"><img src="logo.jpg" alt=""><div><div class="ecole">Classement</div><div class="sous" id="c-titre">Le quiz</div></div></div>
+    <div class="compte" id="c-nb"></div>
+    <div class="podium" id="c-podium"></div>
+    <div class="carte"><ul class="liste" id="c-liste"></ul></div>
+    <button class="btn sombre" id="b-actualiser">↻ Actualiser</button>
+    <button class="btn sombre" id="b-retour2">Retour à l’accueil</button>
+    <div class="pied">Auto-école Jérémy Leblanc</div>
+  </section>
+</div>
+
+<script>
+const API = "https://script.google.com/macros/s/AKfycby-TJSUC7ERo95VNdc4M9QL3DhsjP4f92ffYYBio6T7hmkqFYCsx4vcQ-vhW1R8fm9E/exec";
+const FORMES = ["▲", "◆", "●", "■"];
+const $ = id => document.getElementById(id);
+let S = { quiz: null, etat: null, jeton: null, nb: 0, points: 0, t0: 0, minuteur: null, envoye: false, monNom: "" };
+
+// ---------- Outils ----------
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+async function api(action, data) {
+  let derniere;
+  for (let essai = 0; essai < 3; essai++) {
+    try {
+      const r = await fetch(API, { method: "POST", credentials: "omit", redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ action }, data || {})) });
+      const j = await r.json();
+      return j;
+    } catch (e) { derniere = e; await new Promise(r => setTimeout(r, 700 * (essai + 1))); }
+  }
+  return { erreur: "Connexion impossible. Vérifie ton réseau et réessaie." };
+}
+function ecran(id) {
+  document.querySelectorAll(".ecran").forEach(e => e.classList.toggle("on", e.id === id));
+  window.scrollTo(0, 0);
+}
+const nf = n => Number(n || 0).toLocaleString("fr-FR");
+function esc(s) { const d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
+function vibre(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+function quand(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) + " à " +
+         d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", " h ");
+}
+function reste(iso) {
+  let s = Math.max(0, Math.floor((new Date(iso) - Date.now()) / 1000));
+  const j = Math.floor(s / 86400); s %= 86400;
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  if (j) return j + " j " + h + " h";
+  if (h) return h + " h " + String(m).padStart(2, "0") + " min";
+  return m + " min " + String(sec).padStart(2, "0") + " s";
+}
+
+// ---------- Accueil ----------
+let tic = null;
+async function chargerAccueil() {
+  ecran("e-charge");
+  const r = await api("accueil");
+  if (r.erreur) { ecran("e-accueil"); $("a-err").textContent = r.erreur; return; }
+  S.quiz = r.quiz; S.etat = r.etat;
+  const q = r.quiz;
+  if (q) {
+    const t = q.titre.replace(/^le quiz\s*/i, "");
+    $("a-titre").innerHTML = t ? 'Le quiz <span class="or">' + esc(t) + "</span>" : '<span class="or">' + esc(q.titre) + "</span>";
+    $("a-pastilles").innerHTML = '<span class="pastille">❓ ' + q.nb + ' questions</span><span class="pastille">⏱️ ' + q.secondes +
+      ' s par question</span>' + (r.participants ? '<span class="pastille">👥 ' + r.participants + " joueur" + (r.participants > 1 ? "s" : "") + "</span>" : "");
+  }
+  clearInterval(tic);
+  if (r.etat === "ouvert") {
+    $("a-jouer").style.display = ""; $("a-ferme").style.display = "none";
+    const maj = () => { $("a-compte").innerHTML = "Fin du jeu dans <b>" + reste(q.fermeture) + "</b>"; if (new Date(q.fermeture) <= Date.now()) { clearInterval(tic); chargerAccueil(); } };
+    maj(); tic = setInterval(maj, 1000);
+    const enCours = store.get("partie");
+    $("b-reprendre").style.display = enCours && enCours.quiz === q.id ? "" : "none";
+    const moi = store.get("moi");
+    if (moi) { $("prenom").value = moi.prenom || ""; $("nom").value = moi.nom || ""; }
+  } else {
+    $("a-jouer").style.display = "none"; $("a-ferme").style.display = "";
+    $("a-compte").textContent = "";
+    let h = "";
+    if (r.etat === "ferme") h = '<div class="titre-sec">Quiz terminé 🏁</div><div class="expl">Merci à tous les participants ! Le podium est juste en dessous.</div>' +
+      (r.prochain ? '<div class="compte">Prochain quiz : <b>' + esc(quand(r.prochain.ouverture)) + "</b></div>" : '<div class="compte">Prochain quiz bientôt, annoncé dans le groupe WhatsApp 😉</div>');
+    else if (r.etat === "bientot") h = '<div class="titre-sec">Bientôt ⏳</div><div class="expl">Le quiz ouvre <b>' + esc(quand(q.ouverture)) + "</b>.</div>";
+    else h = '<div class="titre-sec">Pas de quiz en ce moment</div><div class="expl">Le prochain sera annoncé dans le groupe WhatsApp 😉</div>';
+    $("a-ferme").innerHTML = h;
+    $("b-classement").style.display = r.etat === "ferme" ? "" : "none";
+  }
+  ecran("e-accueil");
+}
+
+$("b-go").onclick = async () => {
+  const prenom = $("prenom").value.trim(), nom = $("nom").value.trim();
+  $("a-err").textContent = "";
+  if (prenom.length < 2 || nom.length < 2) { $("a-err").textContent = "Écris ton prénom et ton nom en entier 🙂"; return; }
+  store.set("moi", { prenom, nom });
+  $("b-go").disabled = true; $("b-go").textContent = "Un instant…";
+  const r = await api("commencer", { prenom, nom });
+  $("b-go").disabled = false; $("b-go").textContent = "C’est parti ! 🚗";
+  if (r.erreur) { $("a-err").textContent = r.erreur; return; }
+  if (r.deja) { afficherResultat(r, true); return; }
+  S.jeton = r.jeton; S.nb = r.nb; S.points = 0; S.monNom = r.nom;
+  store.set("partie", { quiz: S.quiz.id, jeton: r.jeton, nb: r.nb, nom: r.nom });
+  questionSuivante(0);
+};
+$("b-reprendre").onclick = () => {
+  const p = store.get("partie"); if (!p) return;
+  S.jeton = p.jeton; S.nb = p.nb; S.monNom = p.nom;
+  questionSuivante(null);
+};
+$("b-classement").onclick = () => voirClassement();
+$("b-retour").onclick = $("b-retour2").onclick = () => chargerAccueil();
+$("b-actualiser").onclick = () => voirClassement();
+
+// ---------- Questions ----------
+async function interlude(i) {
+  ecran("e-interlude");
+  $("i-num").textContent = i == null ? "On reprend !" : "Question " + (i + 1) + " / " + S.nb;
+  const arc = $("i-arc");
+  for (let n = 3; n >= 1; n--) {
+    $("i-chiffre").textContent = n;
+    $("i-chiffre").style.animation = "none"; void $("i-chiffre").offsetWidth; $("i-chiffre").style.animation = "";
+    arc.style.transition = "none"; arc.style.strokeDashoffset = 415 * (3 - n) / 3; void arc.offsetWidth;
+    arc.style.transition = "stroke-dashoffset .55s linear"; arc.style.strokeDashoffset = 415 * (4 - n) / 3;
+    await new Promise(r => setTimeout(r, 600));
+  }
+}
+async function questionSuivante(i) {
+  const [r] = await Promise.all([api("question", { jeton: S.jeton }), interlude(i)]);
+  if (r.erreur) { store.del("partie"); ecran("e-accueil"); $("a-err").textContent = r.erreur; return; }
+  if (r.fini) { return finir(); }
+  S.points = r.points || 0;
+  $("q-num").textContent = "Question " + (r.i + 1) + " / " + r.nb;
+  $("q-score").textContent = nf(S.points) + " pt" + (S.points > 1 ? "s" : "");
+  $("q-enonce").textContent = r.question;
+  $("q-err").textContent = "";
+  $("q-correction").style.display = "none";
+  const box = $("q-reps"); box.innerHTML = "";
+  const deux = r.reponses.length === 2;
+  r.reponses.forEach((t, k) => {
+    const b = document.createElement("button");
+    const c = deux ? (k === 0 ? 1 : 0) : k;
+    b.className = "rep c" + c;
+    b.innerHTML = '<span class="forme">' + FORMES[c] + "</span><span>" + esc(t) + '</span><span class="marque"></span>';
+    b.onclick = () => repondre(k);
+    box.appendChild(b);
+  });
+  ecran("e-question");
+  // Chrono
+  S.envoye = false;
+  const total = r.secondes, depart = Math.min(total, r.restant != null ? r.restant : total);
+  S.t0 = performance.now() - (total - depart) * 1000; S.total = total;
+  cancelAnimationFrame(S.minuteur);
+  const barre = $("q-barre"), sec = $("q-sec"), ch = $("q-chrono");
+  const anim = () => {
+    const ecoule = (performance.now() - S.t0) / 1000, rest = Math.max(0, total - ecoule);
+    barre.style.transform = "scaleX(" + (rest / total) + ")";
+    sec.textContent = Math.ceil(rest) + " s";
+    ch.classList.toggle("urgent", rest <= 5);
+    if (rest <= 0) { if (!S.envoye) repondre(-1); return; }
+    S.minuteur = requestAnimationFrame(anim);
+  };
+  anim();
+}
+
+async function repondre(k) {
+  if (S.envoye) return;
+  S.envoye = true;
+  cancelAnimationFrame(S.minuteur);
+  const temps = (performance.now() - S.t0) / 1000;
+  const boutons = [...document.querySelectorAll("#q-reps .rep")];
+  boutons.forEach((b, j) => { b.disabled = true; if (j !== k) b.classList.add("eteint"); else b.classList.add("choisi"); });
+  const r = await api("repondre", { jeton: S.jeton, choix: k, temps });
+  if (r.erreur) { $("q-err").textContent = r.erreur; S.envoye = false; boutons.forEach(b => b.disabled = false); return; }
+  boutons.forEach((b, j) => {
+    if (j === r.bonne) { b.classList.remove("eteint"); b.classList.add("bonne"); b.querySelector(".marque").textContent = "✅"; }
+    else if (j === k) b.querySelector(".marque").textContent = "❌";
+  });
+  S.points = r.points;
+  $("q-score").textContent = nf(S.points) + " pts";
+  const v = $("q-verdict");
+  if (r.juste) {
+    v.className = "verdict ok"; v.innerHTML = '<div class="gros">Bonne réponse ! 🎉</div><div class="pts">+' + nf(r.gagne) + " points</div>";
+    vibre(60); petitsConfettis();
+  } else {
+    v.className = "verdict ko"; v.innerHTML = '<div class="gros">' + (k < 0 || r.tropTard ? "Temps écoulé ⏰" : "Raté ! 😬") + '</div><div class="pts">+0 point</div>';
+    vibre([80, 60, 80]);
+  }
+  $("q-expl").textContent = r.explication || "";
+  $("q-expl").style.display = r.explication ? "" : "none";
+  $("b-suite").textContent = r.fini ? "Voir mon résultat 🏆" : "Question suivante ➜";
+  $("b-suite").onclick = () => r.fini ? finir() : questionSuivante(r.i);
+  $("q-correction").style.display = "";
+  setTimeout(() => $("q-correction").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+}
+
+async function finir() {
+  ecran("e-charge");
+  const r = await api("resultat", { jeton: S.jeton });
+  store.del("partie");
+  if (r.erreur) { chargerAccueil(); return; }
+  afficherResultat(r, false);
+}
+
+// ---------- Résultat & classement ----------
+function podium(el, top) {
+  const t = [top[1], top[0], top[2]], cls = ["m2", "m1", "m3"], med = ["🥈", "🥇", "🥉"];
+  el.innerHTML = t.map((x, i) => x ? '<div class="marche ' + cls[i] + '"><div class="qui">' + esc(x.nom) + "<small>" + nf(x.points) + ' pts</small></div><div class="bloc">' + med[i] + "</div></div>" : '<div class="marche"></div>').join("");
+  el.style.display = top.length ? "" : "none";
+}
+function liste(el, top, rangMoi) {
+  el.innerHTML = top.length ? top.map(x => '<li class="' + (x.rang === rangMoi ? "moi" : "") + '"><span class="r">' + x.rang + '</span><span class="n">' + esc(x.nom) +
+    '</span><span class="b">' + x.bonnes + "/" + x.nb + '</span><span class="p">' + nf(x.points) + "</span></li>").join("") : '<li class="vide">Personne n’a encore joué. Sois le premier ! 🚀</li>';
+}
+function afficherResultat(r, deja) {
+  $("r-titre").textContent = S.quiz ? S.quiz.titre : "Le quiz";
+  $("r-salut").textContent = deja ? "Tu as déjà joué 😉" : (r.bonnes >= r.nb * 0.8 ? "Excellent, " : r.bonnes >= r.nb / 2 ? "Bien joué, " : "Merci d’avoir joué, ") + r.nom.split(" ")[0] + " !";
+  $("r-det").textContent = r.bonnes + " bonne" + (r.bonnes > 1 ? "s" : "") + " réponse" + (r.bonnes > 1 ? "s" : "") + " sur " + r.nb;
+  $("r-rang").innerHTML = r.rang ? "Tu es <b>" + r.rang + (r.rang === 1 ? "er" : "e") + "</b> sur " + r.participants + " joueur" + (r.participants > 1 ? "s" : "") : "";
+  podium($("r-podium"), r.top || []);
+  liste($("r-liste"), r.top || [], r.rang);
+  ecran("e-resultat");
+  // compteur animé
+  const cible = r.points, d0 = performance.now();
+  const anim = t => { const p = Math.min(1, (t - d0) / 1200); $("r-pts").textContent = nf(Math.round(cible * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(anim); };
+  requestAnimationFrame(anim);
+  if (!deja) grosConfettis();
+  const texte = "🏆 J’ai fait " + nf(r.points) + " points (" + r.bonnes + "/" + r.nb + ") au quiz de l’Auto-école Jérémy Leblanc" +
+    (r.rang ? " et je suis " + r.rang + (r.rang === 1 ? "er" : "e") : "") + " ! Tu fais mieux ? 👉 " + location.href.split("#")[0];
+  $("b-partage").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(texte), "_blank");
+}
+async function voirClassement() {
+  ecran("e-charge");
+  const r = await api("classement");
+  $("c-titre").textContent = r.titre || "Le quiz";
+  $("c-nb").textContent = r.participants ? r.participants + " joueur" + (r.participants > 1 ? "s" : "") + (r.etat === "ferme" ? " · classement final" : " · en direct") : "";
+  podium($("c-podium"), r.top || []);
+  liste($("c-liste"), r.top || [], 0);
+  ecran("e-classement");
+}
+
+// ---------- Confettis ----------
+const cv = $("confettis"), cx = cv.getContext("2d");
+let parts = [], anime = false;
+function taille() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+addEventListener("resize", taille); taille();
+function lance(n, depuisHaut) {
+  const cols = ["#C9A227", "#F2D06B", "#ffffff", "#E2483D", "#2F6FD6", "#2E9E5B"];
+  for (let i = 0; i < n; i++) parts.push({
+    x: depuisHaut ? Math.random() * cv.width : cv.width / 2, y: depuisHaut ? -20 : cv.height * 0.35,
+    vx: (Math.random() - .5) * (depuisHaut ? 3 : 18) * devicePixelRatio, vy: (depuisHaut ? Math.random() * 3 + 2 : -Math.random() * 14 - 4) * devicePixelRatio,
+    r: (Math.random() * 6 + 4) * devicePixelRatio, a: Math.random() * 6, va: (Math.random() - .5) * .3, c: cols[i % cols.length], vie: 0 });
+  if (!anime) { anime = true; requestAnimationFrame(boucle); }
+}
+function boucle() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  parts = parts.filter(p => p.y < cv.height + 40 && p.vie < 400);
+  for (const p of parts) {
+    p.vie++; p.vy += .25 * devicePixelRatio; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+    cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.fillStyle = p.c; cx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); cx.restore();
+  }
+  if (parts.length) requestAnimationFrame(boucle); else { anime = false; cx.clearRect(0, 0, cv.width, cv.height); }
+}
+function petitsConfettis() { lance(40, false); }
+function grosConfettis() { lance(120, true); setTimeout(() => lance(80, true), 500); }
+
+chargerAccueil();
+</script>
+</body>
+</html>
