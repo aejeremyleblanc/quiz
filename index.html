@@ -132,7 +132,7 @@ canvas#confettis{position:fixed;inset:0;pointer-events:none;z-index:9}
       <ul class="regles">
         <li>⚡ Plus tu réponds vite, plus tu gagnes de points.</li>
         <li>☝️ Une seule participation : concentre-toi !</li>
-        <li>🔒 Le classement affiche seulement ton prénom et l’initiale de ton nom.</li>
+        <li>🔒 Seul le top 10 est affiché, avec ton prénom et l’initiale de ton nom. Personne ne voit ton score : lance-toi !</li>
       </ul>
     </div>
     <div id="a-ferme" class="carte" style="display:none"></div>
@@ -391,7 +391,7 @@ async function finir() {
 // ---------- Résultat & classement ----------
 function podium(el, top) {
   const t = [top[1], top[0], top[2]], cls = ["m2", "m1", "m3"], med = ["🥈", "🥇", "🥉"];
-  el.innerHTML = t.map((x, i) => x ? '<div class="marche ' + cls[i] + '"><div class="qui">' + esc(x.nom) + "<small>" + nf(x.points) + ' pts</small></div><div class="bloc">' + med[i] + "</div></div>" : '<div class="marche"></div>').join("");
+  el.innerHTML = t.map((x, i) => x ? '<div class="marche ' + cls[i] + '"><div class="qui">' + esc(x.nom) + "<small>" + x.bonnes + "/" + x.nb + " · " + nf(x.points) + ' pts</small></div><div class="bloc">' + med[i] + "</div></div>" : '<div class="marche"></div>').join("");
   el.style.display = top.length ? "" : "none";
 }
 function liste(el, top, rangMoi) {
@@ -402,7 +402,10 @@ function afficherResultat(r, deja) {
   $("r-titre").textContent = S.quiz ? S.quiz.titre : "Le quiz";
   $("r-salut").textContent = deja ? "Tu as déjà joué 😉" : (r.bonnes >= r.nb * 0.8 ? "Excellent, " : r.bonnes >= r.nb / 2 ? "Bien joué, " : "Merci d’avoir joué, ") + r.nom.split(" ")[0] + " !";
   $("r-det").textContent = r.bonnes + " bonne" + (r.bonnes > 1 ? "s" : "") + " réponse" + (r.bonnes > 1 ? "s" : "") + " sur " + r.nb;
-  $("r-rang").innerHTML = r.rang ? "Tu es <b>" + r.rang + (r.rang === 1 ? "er" : "e") + "</b> sur " + r.participants + " joueur" + (r.participants > 1 ? "s" : "") : "";
+  // Le rang n'est montré qu'aux élèves de la 1re moitié (ou du top 10) : les autres reçoivent un encouragement
+  const montreRang = r.rang && (r.rang <= 10 || r.rang <= Math.ceil(r.participants / 2));
+  $("r-rang").innerHTML = montreRang ? "Tu es <b>" + r.rang + (r.rang === 1 ? "er" : "e") + "</b> sur " + r.participants + " joueur" + (r.participants > 1 ? "s" : "")
+    : (r.rang ? "Bravo pour ta participation ! Chaque quiz te fait progresser 💪<br><span style=\"font-size:15px;font-weight:600;color:var(--gris)\">Rendez-vous au prochain quiz</span>" : "");
   podium($("r-podium"), r.top || []);
   liste($("r-liste"), r.top || [], r.rang);
   ecran("e-resultat");
@@ -411,8 +414,8 @@ function afficherResultat(r, deja) {
   const anim = t => { const p = Math.min(1, (t - d0) / 1200); $("r-pts").textContent = nf(Math.round(cible * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(anim); };
   requestAnimationFrame(anim);
   if (!deja) grosConfettis();
-  const texte = "🏆 J’ai fait " + nf(r.points) + " points (" + r.bonnes + "/" + r.nb + ") au quiz de l’Auto-école Jérémy Leblanc" +
-    (r.rang ? " et je suis " + r.rang + (r.rang === 1 ? "er" : "e") : "") + " ! Tu fais mieux ? 👉 " + location.href.split("#")[0];
+  const texte = "🏆 J’ai fait " + r.bonnes + "/" + r.nb + " au quiz de l’Auto-école Jérémy Leblanc" +
+    (montreRang ? " et je suis " + r.rang + (r.rang === 1 ? "er" : "e") : "") + " ! Tu fais mieux ? 👉 " + location.href.split("#")[0];
   $("b-partage").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(texte), "_blank");
 }
 async function voirClassement() {
