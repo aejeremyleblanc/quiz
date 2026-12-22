@@ -107,6 +107,13 @@ canvas#confettis{position:fixed;inset:0;pointer-events:none;z-index:9}
 .pied{text-align:center;font-size:12px;color:#6f6a5c;margin-top:auto;padding-top:18px}
 .ligne-btn{display:flex;gap:10px}.ligne-btn .btn{flex:1}
 .wa{background:#25D366;color:#06301a}
+.onglets{display:flex;gap:8px;overflow-x:auto;margin:2px -16px 10px;padding:2px 16px 6px;scrollbar-width:none}
+.onglets::-webkit-scrollbar{display:none}
+.onglet{flex:none;border:1px solid #4a3c17;background:#1b1811;color:var(--txt);border-radius:12px;padding:9px 13px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;text-align:left;line-height:1.2}
+.onglet small{display:block;font-size:11px;font-weight:600;color:var(--gris);margin-top:2px}
+.onglet.actif{background:linear-gradient(180deg,var(--or2),var(--or));color:#1a1405;border-color:var(--or)}
+.onglet.actif small{color:#4a3a0c}
+#c-onglets{margin:2px 0 10px;padding:2px 0 6px}#c-onglets .onglet{flex:1;text-align:center;font-size:13px;padding:10px 6px}
 </style>
 </head>
 <body>
@@ -119,6 +126,7 @@ canvas#confettis{position:fixed;inset:0;pointer-events:none;z-index:9}
   <!-- Accueil -->
   <section class="ecran" id="e-accueil">
     <div class="haut"><img src="logo.jpg" alt=""><div><div class="ecole">Auto-école Jérémy Leblanc</div><div class="sous">Ernée · La Baconnière · Gorron</div></div></div>
+    <div class="onglets" id="a-onglets" style="display:none"></div>
     <h1 id="a-titre">Le quiz <span class="or">du dimanche</span></h1>
     <div class="pastilles" id="a-pastilles"></div>
     <div class="compte" id="a-compte"></div>
@@ -188,6 +196,10 @@ canvas#confettis{position:fixed;inset:0;pointer-events:none;z-index:9}
   <!-- Classement -->
   <section class="ecran" id="e-classement">
     <div class="haut"><img src="logo.jpg" alt=""><div><div class="ecole" id="c-ecole">Classement</div><div class="sous" id="c-titre">Le quiz</div></div></div>
+    <div class="onglets" id="c-onglets" style="display:none">
+      <button class="onglet" data-t="">🏆 Ce quiz</button>
+      <button class="onglet" data-t="general">🏅 Général</button>
+    </div>
     <div class="compte" id="c-nb"></div>
     <div class="podium" id="c-podium"></div>
     <div class="carte"><ul class="liste" id="c-liste"></ul></div>
@@ -201,7 +213,7 @@ canvas#confettis{position:fixed;inset:0;pointer-events:none;z-index:9}
 const API = "https://script.google.com/macros/s/AKfycby-TJSUC7ERo95VNdc4M9QL3DhsjP4f92ffYYBio6T7hmkqFYCsx4vcQ-vhW1R8fm9E/exec";
 const FORMES = ["▲", "◆", "●", "■"];
 const $ = id => document.getElementById(id);
-let S = { quiz: null, etat: null, jeton: null, nb: 0, points: 0, t0: 0, minuteur: null, envoye: false, monNom: "" };
+let S = { choix: "", quiz: null, etat: null, jeton: null, nb: 0, points: 0, t0: 0, minuteur: null, envoye: false, monNom: "" };
 
 // ---------- Outils ----------
 const store = {
@@ -246,10 +258,20 @@ function reste(iso) {
 let tic = null;
 async function chargerAccueil() {
   ecran("e-charge");
-  const r = await api("accueil");
+  const moi0 = store.get("moi") || {};
+  const r = await api("accueil", { quiz: S.choix, prenom: moi0.prenom, nom: moi0.nom });
   if (r.erreur) { ecran("e-accueil"); $("a-err").textContent = r.erreur; return; }
   S.quiz = r.quiz; S.etat = r.etat;
   const q = r.quiz;
+  const og = r.onglets || [];
+  if (og.length > 1) {
+    const court = t => t.replace(/^le quiz\s*/i, "").replace(/\s*\(rattrapage\)\s*/i, "") || t;
+    $("a-onglets").innerHTML = og.map(o => '<button class="onglet' + (q && o.id === q.id ? " actif" : "") + '" data-id="' + esc(o.id) + '">' +
+      esc(court(o.titre)) + "<small>" + (o.fait ? "✓ Déjà joué" : o.id === r.principal ? "🆕 Quiz du jour" : "⏪ Rattrapage") + "</small></button>").join("");
+    $("a-onglets").style.display = "";
+    $("a-onglets").querySelectorAll(".onglet").forEach(b => b.onclick = () => { if (b.dataset.id !== (S.quiz && S.quiz.id)) { S.choix = b.dataset.id; chargerAccueil(); } });
+    const actif = $("a-onglets").querySelector(".actif"); if (actif) actif.scrollIntoView({ inline: "center", block: "nearest" });
+  } else $("a-onglets").style.display = "none";
   if (q) {
     const t = q.titre.replace(/^le quiz\s*/i, "");
     $("a-titre").innerHTML = t ? 'Le quiz <span class="or">' + esc(t) + "</span>" : '<span class="or">' + esc(q.titre) + "</span>";
@@ -261,6 +283,7 @@ async function chargerAccueil() {
   clearInterval(tic);
   if (r.etat === "ouvert") {
     $("a-jouer").style.display = ""; $("a-ferme").style.display = "none";
+    $("b-classement").style.display = "";
     const maj = () => { $("a-compte").innerHTML = "Fin du jeu dans <b>" + reste(q.fermeture) + "</b>"; if (new Date(q.fermeture) <= Date.now()) { clearInterval(tic); chargerAccueil(); } };
     maj(); tic = setInterval(maj, 1000);
     const enCours = store.get("partie");
@@ -287,7 +310,7 @@ $("b-go").onclick = async () => {
   if (prenom.length < 2 || nom.length < 2) { $("a-err").textContent = "Écris ton prénom et ton nom en entier 🙂"; return; }
   store.set("moi", { prenom, nom });
   $("b-go").disabled = true; $("b-go").textContent = "Un instant…";
-  const r = await api("commencer", { prenom, nom });
+  const r = await api("commencer", { prenom, nom, quiz: S.quiz && S.quiz.id });
   $("b-go").disabled = false; $("b-go").textContent = "C’est parti ! 🚗";
   if (r.erreur) { $("a-err").textContent = r.erreur; return; }
   if (r.deja) { afficherResultat(r, true); return; }
@@ -436,9 +459,11 @@ let typeClassement = "";
 async function voirClassement(type) {
   typeClassement = type || "";
   ecran("e-charge");
-  const r = await api(type === "general" ? "general" : "classement");
+  const r = await api(type === "general" ? "general" : "classement", { quiz: S.quiz && S.quiz.id });
   const gen = type === "general";
   $("c-ecole").textContent = gen ? "Classement général" : "Classement";
+  $("c-onglets").style.display = S.serie ? "" : "none";
+  $("c-onglets").querySelectorAll(".onglet").forEach(b => { b.classList.toggle("actif", b.dataset.t === typeClassement); b.onclick = () => { if (b.dataset.t !== typeClassement) voirClassement(b.dataset.t); }; });
   $("c-titre").textContent = gen ? (r.titre || "") + (r.nbQuiz ? " · " + r.nbQuiz + " quiz" : "") : (r.titre || "Le quiz");
   $("c-nb").textContent = r.participants ? r.participants + " joueur" + (r.participants > 1 ? "s" : "") +
     (gen ? " · total des quiz · top 10" + (r.evolution ? " · ▲▼ depuis le quiz d’avant" : "") : (r.etat === "ferme" ? " · classement final" : " · en direct")) : "";
