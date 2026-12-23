@@ -113,6 +113,14 @@ canvas#confettis{position:fixed;inset:0;pointer-events:none;z-index:9}
 .onglet small{display:block;font-size:11px;font-weight:600;color:var(--gris);margin-top:2px}
 .onglet.actif{background:linear-gradient(180deg,var(--or2),var(--or));color:#1a1405;border-color:var(--or)}
 .onglet.actif small{color:#4a3a0c}
+.choix-quiz{background:linear-gradient(180deg,#2a2210,#1b1811);border:1px solid #6b5418;border-radius:18px;padding:12px 12px 10px;margin:2px 0 14px;box-shadow:0 6px 22px rgba(201,162,39,.15)}
+.choix-quiz .titre-sec{display:flex;justify-content:space-between;align-items:center;margin:0 2px 10px;font-size:13px}
+.choix-quiz .titre-sec span{color:var(--gris);text-transform:none;letter-spacing:0;font-weight:700}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grille .onglet{width:100%;padding:12px 10px;font-size:15px;border-radius:14px;min-height:64px;white-space:normal}
+.grille .onglet .em{font-size:20px;display:block;margin-bottom:4px}
+.grille .onglet.fait{opacity:.75}
+.grille .onglet.actif{box-shadow:0 0 0 2px var(--or2),0 6px 18px rgba(201,162,39,.35)}
 #c-onglets{margin:2px 0 10px;padding:2px 0 6px}#c-onglets .onglet{flex:1;text-align:center;font-size:13px;padding:10px 6px}
 </style>
 </head>
@@ -126,7 +134,10 @@ canvas#confettis{position:fixed;inset:0;pointer-events:none;z-index:9}
   <!-- Accueil -->
   <section class="ecran" id="e-accueil">
     <div class="haut"><img src="logo.jpg" alt=""><div><div class="ecole">Auto-école Jérémy Leblanc</div><div class="sous">Ernée · La Baconnière · Gorron</div></div></div>
-    <div class="onglets" id="a-onglets" style="display:none"></div>
+    <div class="choix-quiz" id="a-choix" style="display:none">
+      <div class="titre-sec" id="a-choix-titre">📚 Les quiz de la semaine</div>
+      <div class="grille" id="a-onglets"></div>
+    </div>
     <h1 id="a-titre">Le quiz <span class="or">du dimanche</span></h1>
     <div class="pastilles" id="a-pastilles"></div>
     <div class="compte" id="a-compte"></div>
@@ -266,12 +277,14 @@ async function chargerAccueil() {
   const og = r.onglets || [];
   if (og.length > 1) {
     const court = t => t.replace(/^le quiz\s*/i, "").replace(/\s*\(rattrapage\)\s*/i, "") || t;
-    $("a-onglets").innerHTML = og.map(o => '<button class="onglet' + (q && o.id === q.id ? " actif" : "") + '" data-id="' + esc(o.id) + '">' +
-      esc(court(o.titre)) + "<small>" + (o.fait ? "✓ Déjà joué" : o.id === r.principal ? "🆕 Quiz du jour" : "⏪ Rattrapage") + "</small></button>").join("");
-    $("a-onglets").style.display = "";
+    const em = ["🚦", "🔧", "⚠️", "🎲", "🚗", "🏁"];
+    $("a-onglets").innerHTML = og.map((o, i) => '<button class="onglet' + (q && o.id === q.id ? " actif" : "") + (o.fait ? " fait" : "") + '" data-id="' + esc(o.id) + '"><span class="em">' + (o.fait ? "✅" : em[i % em.length]) + "</span>" +
+      esc(court(o.titre).replace(/^./, c => c.toUpperCase())) + "<small>" + (o.fait ? "Déjà joué" : o.id === r.principal ? "🆕 Quiz du jour" : "⏪ À rattraper") + "</small></button>").join("");
+    const nbFaits = og.filter(o => o.fait).length;
+    $("a-choix-titre").innerHTML = "📚 Les quiz de la semaine <span>" + (nbFaits ? nbFaits + " / " + og.length + " faits" : og.length + " quiz à jouer") + "</span>";
+    $("a-choix").style.display = "";
     $("a-onglets").querySelectorAll(".onglet").forEach(b => b.onclick = () => { if (b.dataset.id !== (S.quiz && S.quiz.id)) { S.choix = b.dataset.id; chargerAccueil(); } });
-    const actif = $("a-onglets").querySelector(".actif"); if (actif) actif.scrollIntoView({ inline: "center", block: "nearest" });
-  } else $("a-onglets").style.display = "none";
+  } else $("a-choix").style.display = "none";
   if (q) {
     const t = q.titre.replace(/^le quiz\s*/i, "");
     $("a-titre").innerHTML = t ? 'Le quiz <span class="or">' + esc(t) + "</span>" : '<span class="or">' + esc(q.titre) + "</span>";
