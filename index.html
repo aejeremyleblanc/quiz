@@ -80,6 +80,13 @@ input:focus{outline:2px solid var(--or);border-color:var(--or)}
 .res-score .det{color:var(--gris);margin-top:6px}
 .rang{text-align:center;font-size:20px;font-weight:800;margin:4px 0 2px}
 .rang b{color:var(--or2)}
+.prive{font-size:12px;font-weight:700;color:var(--gris);text-align:center;margin-top:2px}
+.ma-place{background:#1b1811;border:1px dashed #6b5418;border-radius:16px;padding:12px 14px;margin:0 0 12px}
+.ma-place .t{font-size:12px;font-weight:800;color:var(--gris);letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+.ma-place .l{display:flex;align-items:center;gap:10px;font-weight:800}
+.ma-place .l .r{font-size:22px;color:var(--or2);min-width:56px}
+.ma-place .l .d{flex:1;font-size:14px;color:var(--txt)}
+.ma-place .l .d small{display:block;color:var(--gris);font-weight:600}
 .podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:18px 0 8px;min-height:170px}
 .marche{flex:1;max-width:120px;text-align:center}
 .marche .qui{font-size:14px;font-weight:800;margin-bottom:6px;word-break:break-word}
@@ -214,6 +221,7 @@ canvas#confettis{position:fixed;inset:0;pointer-events:none;z-index:9}
     <div class="compte" id="c-nb"></div>
     <div class="podium" id="c-podium"></div>
     <div class="carte"><ul class="liste" id="c-liste"></ul></div>
+    <div class="ma-place" id="c-moi" style="display:none"></div>
     <button class="btn sombre" id="b-actualiser">↻ Actualiser</button>
     <button class="btn sombre" id="b-retour2">Retour à l’accueil</button>
     <div class="pied">Auto-école Jérémy Leblanc</div>
@@ -454,8 +462,9 @@ function afficherResultat(r, deja) {
   $("r-det").textContent = r.bonnes + " bonne" + (r.bonnes > 1 ? "s" : "") + " réponse" + (r.bonnes > 1 ? "s" : "") + " sur " + r.nb;
   // Le rang n'est montré qu'aux élèves de la 1re moitié (ou du top 10) : les autres reçoivent un encouragement
   const montreRang = r.rang && (r.rang <= 10 || r.rang <= Math.ceil(r.participants / 2));
-  $("r-rang").innerHTML = montreRang ? "Tu es <b>" + r.rang + (r.rang === 1 ? "er" : "e") + "</b> sur " + r.participants + " joueur" + (r.participants > 1 ? "s" : "")
-    : (r.rang ? "Bravo pour ta participation ! Chaque quiz te fait progresser 💪<br><span style=\"font-size:15px;font-weight:600;color:var(--gris)\">Rendez-vous au prochain quiz</span>" : "");
+  // Chaque élève voit sa place, sur son téléphone seulement : seul le top 10 est public
+  $("r-rang").innerHTML = r.rang ? (r.rang <= 10 ? "" : "Bravo pour ta participation ! 💪<br>") + "Tu es <b>" + r.rang + (r.rang === 1 ? "er" : "e") + "</b> sur " + r.participants + " joueur" + (r.participants > 1 ? "s" : "") +
+    (r.rang > 10 ? '<div class="prive">🔒 Ta place n’est visible que par toi</div>' : "") : "";
   podium($("r-podium"), r.top || []);
   liste($("r-liste"), r.top || [], r.rang);
   ecran("e-resultat");
@@ -472,7 +481,8 @@ let typeClassement = "";
 async function voirClassement(type) {
   typeClassement = type || "";
   ecran("e-charge");
-  const r = await api(type === "general" ? "general" : "classement", { quiz: S.quiz && S.quiz.id });
+  const moi = store.get("moi") || {};
+  const r = await api(type === "general" ? "general" : "classement", { quiz: S.quiz && S.quiz.id, prenom: moi.prenom, nom: moi.nom });
   const gen = type === "general";
   $("c-ecole").textContent = gen ? "Classement général" : "Classement";
   $("c-onglets").style.display = S.serie ? "" : "none";
@@ -481,7 +491,13 @@ async function voirClassement(type) {
   $("c-nb").textContent = r.participants ? r.participants + " joueur" + (r.participants > 1 ? "s" : "") +
     (gen ? " · total des quiz · top 10" + (r.evolution ? " · ▲▼ depuis le quiz d’avant" : "") : (r.etat === "ferme" ? " · classement final" : " · en direct")) : "";
   podium($("c-podium"), r.top || []);
-  liste($("c-liste"), r.top || [], 0);
+  const m = r.moi;
+  liste($("c-liste"), r.top || [], m && m.rang <= 10 ? m.rang : 0);
+  if (m && m.rang > 10) {
+    $("c-moi").innerHTML = '<div class="t">🔒 Ta place · visible seulement par toi</div><div class="l"><span class="r">' + m.rang + (m.rang === 1 ? "er" : "e") + "</span>" + fleche(m.mouv) +
+      '<span class="d">sur ' + r.participants + " joueurs<small>" + m.bonnes + "/" + m.nb + " bonnes réponses · " + nf(m.points) + " pts</small></span></div>";
+    $("c-moi").style.display = "";
+  } else $("c-moi").style.display = "none";
   ecran("e-classement");
 }
 
