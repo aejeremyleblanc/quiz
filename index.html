@@ -127,6 +127,7 @@ canvas#confettis{position:fixed;inset:0;pointer-events:none;z-index:9}
 .grille .onglet{width:100%;padding:12px 10px;font-size:15px;border-radius:14px;min-height:64px;white-space:normal}
 .grille .onglet .em{font-size:20px;display:block;margin-bottom:4px}
 .grille .onglet.fait{opacity:.75}
+.grille .onglet.large{grid-column:1/-1;text-align:center;font-size:16px;min-height:0}
 .grille .onglet.actif{box-shadow:0 0 0 2px var(--or2),0 6px 18px rgba(201,162,39,.35)}
 #c-onglets{margin:2px 0 10px;padding:2px 0 6px}#c-onglets .onglet{flex:1;text-align:center;font-size:13px;padding:10px 6px}
 </style>
@@ -164,7 +165,7 @@ canvas#confettis{position:fixed;inset:0;pointer-events:none;z-index:9}
       </ul>
     </div>
     <div id="a-ferme" class="carte" style="display:none"></div>
-    <button class="btn sombre" id="b-classement">🏆 Voir le classement</button>
+    <button class="btn sombre" id="b-classement">🏆 Voir les classements</button>
     <button class="btn sombre" id="b-general" style="display:none">🏅 Classement général</button>
     <div class="pied">Auto-école Jérémy Leblanc</div>
   </section>
@@ -214,9 +215,9 @@ canvas#confettis{position:fixed;inset:0;pointer-events:none;z-index:9}
   <!-- Classement -->
   <section class="ecran" id="e-classement">
     <div class="haut"><img src="logo.jpg" alt=""><div><div class="ecole" id="c-ecole">Classement</div><div class="sous" id="c-titre">Le quiz</div></div></div>
-    <div class="onglets" id="c-onglets" style="display:none">
-      <button class="onglet" data-t="">🏆 Ce quiz</button>
-      <button class="onglet" data-t="general">🏅 Général</button>
+    <div class="choix-quiz" id="c-choix" style="display:none">
+      <div class="titre-sec">📊 Tous les classements</div>
+      <div class="grille" id="c-onglets"></div>
     </div>
     <div class="compte" id="c-nb"></div>
     <div class="podium" id="c-podium"></div>
@@ -299,7 +300,7 @@ async function chargerAccueil() {
     $("a-pastilles").innerHTML = '<span class="pastille">❓ ' + q.nb + ' questions</span><span class="pastille">⏱️ ' + q.secondes +
       ' s par question</span>' + (r.participants ? '<span class="pastille">👥 ' + r.participants + " joueur" + (r.participants > 1 ? "s" : "") + "</span>" : "");
   }
-  S.serie = r.serie || "";
+  S.serie = r.serie || ""; S.serieQuiz = r.serieQuiz || [];
   $("b-general").style.display = $("b-general2").style.display = S.serie ? "" : "none";
   clearInterval(tic);
   if (r.etat === "ouvert") {
@@ -344,7 +345,7 @@ $("b-reprendre").onclick = () => {
   S.jeton = p.jeton; S.nb = p.nb; S.monNom = p.nom;
   questionSuivante(null);
 };
-$("b-classement").onclick = () => voirClassement();
+$("b-classement").onclick = () => voirClassement(S.etat === "ferme" && S.serie ? "general" : "");
 $("b-general").onclick = $("b-general2").onclick = () => voirClassement("general");
 $("b-retour").onclick = $("b-retour2").onclick = () => chargerAccueil();
 $("b-actualiser").onclick = () => voirClassement(typeClassement);
@@ -478,15 +479,23 @@ function afficherResultat(r, deja) {
   $("b-partage").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(texte), "_blank");
 }
 let typeClassement = "";
+// type : "general", ou l'identifiant d'un quiz ("" = le quiz affiché à l'accueil)
 async function voirClassement(type) {
-  typeClassement = type || "";
+  typeClassement = type || (S.quiz ? S.quiz.id : "");
   ecran("e-charge");
   const moi = store.get("moi") || {};
-  const r = await api(type === "general" ? "general" : "classement", { quiz: S.quiz && S.quiz.id, prenom: moi.prenom, nom: moi.nom });
+  const r = await api(type === "general" ? "general" : "classement", { quiz: type && type !== "general" ? type : S.quiz && S.quiz.id, prenom: moi.prenom, nom: moi.nom });
   const gen = type === "general";
   $("c-ecole").textContent = gen ? "Classement général" : "Classement";
-  $("c-onglets").style.display = S.serie ? "" : "none";
-  $("c-onglets").querySelectorAll(".onglet").forEach(b => { b.classList.toggle("actif", b.dataset.t === typeClassement); b.onclick = () => { if (b.dataset.t !== typeClassement) voirClassement(b.dataset.t); }; });
+  const sq = S.serieQuiz || [];
+  if (S.serie && sq.length) {
+    const court = t => (t.replace(/^le quiz\s*/i, "").replace(/\s*\(rattrapage\)\s*/i, "") || t).replace(/^./, c => c.toUpperCase());
+    const em = ["🚦", "🔧", "⚠️", "🎲", "🚗", "🏁"];
+    $("c-onglets").innerHTML = '<button class="onglet large" data-t="general">🏅 Classement général</button>' +
+      sq.map((q, i) => '<button class="onglet" data-t="' + esc(q.id) + '"><span class="em">' + em[i % em.length] + "</span>" + esc(court(q.titre)) + "</button>").join("");
+    $("c-onglets").querySelectorAll(".onglet").forEach(b => { b.classList.toggle("actif", b.dataset.t === typeClassement); b.onclick = () => { if (b.dataset.t !== typeClassement) voirClassement(b.dataset.t); }; });
+    $("c-choix").style.display = "";
+  } else $("c-choix").style.display = "none";
   $("c-titre").textContent = gen ? (r.titre || "") + (r.nbQuiz ? " · " + r.nbQuiz + " quiz" : "") : (r.titre || "Le quiz");
   $("c-nb").textContent = r.participants ? r.participants + " joueur" + (r.participants > 1 ? "s" : "") +
     (gen ? " · total des quiz · top 10" + (r.evolution ? " · ▲▼ depuis le quiz d’avant" : "") : (r.etat === "ferme" ? " · classement final" : " · en direct")) : "";
